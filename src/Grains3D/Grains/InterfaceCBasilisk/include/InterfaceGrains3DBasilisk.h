@@ -28,6 +28,8 @@ extern "C" {
 
   void UpdateVelocityGrains( double** arrayv, const int m );
   
+  void UpdateHydroFTGrains( double** arrayft, const int m );  
+  
   void SetInitialCycleNumber( int cycle0 );
   
   void NumberOfRigidBodiesInBasilisk( size_t* nparticles, size_t* nobstacles );

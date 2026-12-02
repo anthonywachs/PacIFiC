@@ -76,6 +76,14 @@
 #   define DLMFD_PROB_AFTER_NAVIERSTOKES 0
 # endif
 
+# ifndef FLUIDSOLID_STRONG_COUPLING
+#   define FLUIDSOLID_STRONG_COUPLING 0
+# endif
+
+# ifndef ADD_EXPLICIT_OMIOM
+#   define ADD_EXPLICIT_OMIOM 0
+# endif
+
 # ifndef RIGIDBODIES_AS_FIXED_OBSTACLES
 #   define RIGIDBODIES_AS_FIXED_OBSTACLES 0
 # endif
@@ -474,6 +482,7 @@ typedef struct {
 # if ROTATION
     coord w, wnm1, Iwnm1, splitwacc, qw, tw, imposedw;
 # endif
+  coord hydroForce, hydroTorque;
   Cache Interior;
   Cache Boundary;
 } RigidBody;
@@ -605,7 +614,7 @@ size_t nbReferenceRigidBodies = 0;
 RigidBody* allRigidBodies = NULL;
 RigidBody* ReferenceRigidBodies = NULL;
 size_t* RBnumToIndex;
-double** DLMFDtoGS_vel = NULL;
+double** DLMFDtoGS = NULL;
 double* vpartbuf = NULL;
 FILE** pdata = NULL;
 FILE** fdata = NULL;

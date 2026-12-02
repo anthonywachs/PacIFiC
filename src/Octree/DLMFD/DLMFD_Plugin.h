@@ -752,7 +752,7 @@ event cleanup (t = end)
   // of rigid bodies are not freed by start_timestep and hence are freed here
   free_rigidbodies( allRigidBodies, nbRigidBodies, true );
   free_rigidbodies( ReferenceRigidBodies, nbReferenceRigidBodies, true );   
-  free_np_dep_arrays( nbParticles, allRigidBodies, RBnumToIndex, DLMFDtoGS_vel,
+  free_np_dep_arrays( nbParticles, allRigidBodies, RBnumToIndex, DLMFDtoGS,
   	vpartbuf, pdata, !RIGIDBODIES_AS_FIXED_OBSTACLES, fdata );
 }
 

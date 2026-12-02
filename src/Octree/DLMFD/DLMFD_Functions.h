@@ -1882,10 +1882,8 @@ void computeHydroForceTorque( RigidBody* allrbs, const size_t nrb, FILE** sl,
 
   coord lambdasumint;
   coord lambdasumboundary;
-  coord lambdasum;
   coord crossLambdaSumInt;
   coord crossLambdaSumBoundary;
-  coord crossLambdaSum; 
   Cache* Interior[nbRigidBodies];
   Cache* Boundary[nbRigidBodies];
   RigidBodyBoundary * sbm;
@@ -1897,11 +1895,11 @@ void computeHydroForceTorque( RigidBody* allrbs, const size_t nrb, FILE** sl,
     {
       lambdasumint.x = 0.;
       lambdasumboundary.x = 0.;
-      lambdasum.x = 0;
+      allrbs[k].hydroForce.x = 0;
       
       crossLambdaSumInt.x = 0.;
       crossLambdaSumBoundary.x = 0.;
-      crossLambdaSum.x = 0.;
+      allrbs[k].hydroTorque.x = 0.;
     }
 
 #   if dimension == 2 
@@ -2071,33 +2069,34 @@ void computeHydroForceTorque( RigidBody* allrbs, const size_t nrb, FILE** sl,
 #   if dimension == 3    
       foreach_dimension() 
       {
-        lambdasum.x = lambdasumint.x + lambdasumboundary.x;
-        crossLambdaSum.x = crossLambdaSumInt.x + crossLambdaSumBoundary.x;
+        allrbs[k].hydroForce.x = lambdasumint.x + lambdasumboundary.x;
+        allrbs[k].hydroTorque.x = crossLambdaSumInt.x 
+		+ crossLambdaSumBoundary.x;
       }
 #   else
-      lambdasum.x = lambdasumint.x + lambdasumboundary.x;
-      lambdasum.y = lambdasumint.y + lambdasumboundary.y;            
-      crossLambdaSum.z = crossLambdaSumInt.z + crossLambdaSumBoundary.z;
+      allrbs[k].hydroForce.x = lambdasumint.x + lambdasumboundary.x;
+      allrbs[k].hydroForce.y = lambdasumint.y + lambdasumboundary.y;            
+      allrbs[k].hydroTorque.z = crossLambdaSumInt.z + crossLambdaSumBoundary.z;
 #   endif
       
     if( pid() == 0 ) 
 #     if dimension == 3  
       {
         fprintf( sl[k], "%.*e\t", NSDF, t );
-        fprintf( sl[k], "%.*e\t", NSDF, lambdasum.x );      
-        fprintf( sl[k], "%.*e\t", NSDF, lambdasum.y );      
-        fprintf( sl[k], "%.*e\t", NSDF, lambdasum.z );      
-        fprintf( sl[k], "%.*e\t", NSDF, crossLambdaSum.x );      
-        fprintf( sl[k], "%.*e\t", NSDF, crossLambdaSum.y );      
-        fprintf( sl[k], "%.*e\n", NSDF, crossLambdaSum.z );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroForce.x );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroForce.y );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroForce.z );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroTorque.x );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroTorque.y );      
+        fprintf( sl[k], "%.*e\n", NSDF, allrbs[k].hydroTorque.z );      
         fflush( sl[k] );
       }
 #     else
       {
         fprintf( sl[k], "%.*e\t", NSDF, t );
-        fprintf( sl[k], "%.*e\t", NSDF, lambdasum.x );      
-        fprintf( sl[k], "%.*e\t", NSDF, lambdasum.y );          
-        fprintf( sl[k], "%.*e\n", NSDF, crossLambdaSum.z );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroForce.x );      
+        fprintf( sl[k], "%.*e\t", NSDF, allrbs[k].hydroForce.y );          
+        fprintf( sl[k], "%.*e\n", NSDF, allrbs[k].hydroTorque.z );      
         fflush( sl[k] );
       }
 #endif
@@ -2566,7 +2565,7 @@ void read_single_settling_stationary_restart( char* dirname, double* u,
 //----------------------------------------------------------------------------
 void allocate_np_dep_arrays( const size_t nrb, const size_t npart,
 	const size_t nrbdata_, RigidBody** allrb_, size_t** RBnumToIndex_,
-	double*** DLMFDtoGS_vel_, 
+	double*** DLMFDtoGS_, 
 	double** vpartbuf_, FILE*** pdata_, const bool openpdata_, 
 	FILE*** fdata_ )
 //----------------------------------------------------------------------------
@@ -2575,12 +2574,12 @@ void allocate_np_dep_arrays( const size_t nrb, const size_t npart,
   *RBnumToIndex_ = (size_t*) calloc( nrb + 1, sizeof(size_t) );
   if ( npart )
   {
-    *DLMFDtoGS_vel_ = (double**) calloc( npart, sizeof(double*) );
+    *DLMFDtoGS_ = (double**) calloc( npart, sizeof(double*) );
     for (size_t k=0;k<npart;++k)
-      (*DLMFDtoGS_vel_)[k] = (double*) calloc( 6, sizeof(double) );
+      (*DLMFDtoGS_)[k] = (double*) calloc( 6, sizeof(double) );
   }
   else
-    *DLMFDtoGS_vel_ = NULL;
+    *DLMFDtoGS_ = NULL;
   *vpartbuf_ = (double*) calloc( nrbdata_ * nrb, sizeof(double) );
   if ( openpdata_ ) *pdata_ = (FILE**) calloc( nrb, sizeof( FILE* ) );
   *fdata_ = (FILE**) calloc( nrb, sizeof( FILE* ) );    
@@ -2592,7 +2591,7 @@ void allocate_np_dep_arrays( const size_t nrb, const size_t npart,
 /** Free number of rigid body dependent arrays */
 //----------------------------------------------------------------------------
 void free_np_dep_arrays( const size_t npart, RigidBody* allrb_, 
-	size_t* RBnumToIndex_, double** DLMFDtoGS_vel_, double* vpartbuf_, 
+	size_t* RBnumToIndex_, double** DLMFDtoGS_, double* vpartbuf_, 
 	FILE** pdata_, const bool pdata_is_open, FILE** fdata_ )
 //----------------------------------------------------------------------------
 {
@@ -2600,8 +2599,8 @@ void free_np_dep_arrays( const size_t npart, RigidBody* allrb_,
   free( RBnumToIndex_ );
   if ( npart )
   {
-    for (size_t k=0;k<npart;++k) free( DLMFDtoGS_vel_[k] );
-    free( DLMFDtoGS_vel_ );
+    for (size_t k=0;k<npart;++k) free( DLMFDtoGS_[k] );
+    free( DLMFDtoGS_ );
   }
   free( vpartbuf_ );
   if ( pdata_is_open ) free( pdata_ );

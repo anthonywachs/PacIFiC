@@ -36,6 +36,31 @@ void UpdateDLMFDtoGS_vel( double** arrayv, RigidBody* allrbs,
 
 
 
+# if FLUIDSOLID_STRONG_COUPLING
+    /** Transfers particles hydro force and torque into a 2D array to be sent to
+    the granular solver */
+    //--------------------------------------------------------------------------
+    void UpdateDLMFDtoGS_hydroFT( double** arrayft, RigidBody* allrbs, 
+	const int npart )
+    //--------------------------------------------------------------------------
+    {  
+      // We only transfer the particles hydro force and torque, i.e. the npart 
+      // first elements of the allrbs array
+      for (size_t k=0;k<npart;k++) 
+      {     
+        arrayft[k][0] = allrbs[k].hydroForce.x;
+        arrayft[k][1] = allrbs[k].hydroForce.y;
+        arrayft[k][2] = allrbs[k].hydroForce.z;
+        arrayft[k][3] = allrbs[k].hydroTorque.x;
+        arrayft[k][4] = allrbs[k].hydroTorque.y;
+        arrayft[k][5] = allrbs[k].hydroTorque.z;   
+      }
+    }
+# endif
+
+
+
+
 /** Updates rigid bodies through parsing and reading a C string coming
 from the granular solver */
 //----------------------------------------------------------------------------

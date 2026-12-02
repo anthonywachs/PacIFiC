@@ -133,12 +133,29 @@ void GrainsCoupledWithFluid::Simulation( double time_interval )
   m_fluidflow_dt = time_interval;
   double dteff = max( min ( m_max_dt, m_fluidflow_dt / double(m_ndt) ), 
   	m_min_dt );
-  m_ndt = size_t( m_fluidflow_dt / dteff );
-  m_dt = m_fluidflow_dt / double(m_ndt);  
-
+  if ( dteff > time_interval )
+  {
+    m_ndt = 1;
+    m_dt = m_fluidflow_dt;
+  }
+  else
+  {
+    m_ndt = size_t( m_fluidflow_dt / dteff );
+    m_dt = m_fluidflow_dt / double(m_ndt);
+  }  
 
   // Simulation: time marching algorithm
   // We implement the kick-drift-kick version of the LeapFrog scheme
+  // Compute forces from all applications at initial time for the first kick
+  // of the first sub-time of the LeapFrog scheme 
+  // Initialisation torsors with weight only
+  m_allcomponents.InitializeForces( m_time, m_dt, true );
+      
+  // Compute forces    
+  for (app=m_allApp.begin(); app!=m_allApp.end(); app++)
+    (*app)->ComputeForces( m_time, m_dt, 
+    	m_allcomponents.getActiveParticles() );  
+  
   for (size_t m=0;m<m_ndt;++m)
   {
     try 

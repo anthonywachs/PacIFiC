@@ -706,6 +706,9 @@ void DLMFD_Uzawa_velocity( const int i )
 				* allRigidBodies[k].M * (*U[k]).x / dt
 #               	if B_SPLIT_EXPLICIT_ACCELERATION
 			  + allRigidBodies[k].splitUacc.x
+#               	endif
+#               	if FLUIDSOLID_STRONG_COUPLING
+			  - allRigidBodies[k].hydroForce.x
 #               	endif 				
 			;	
 	
@@ -728,6 +731,26 @@ void DLMFD_Uzawa_velocity( const int i )
               /* Ip[3] = Ixy */
               /* Ip[4] = Ixz */
               /* Ip[5] = Iyz */
+#             if ADD_EXPLICIT_OMIOM
+                coord Iom, omIom;
+                /* I.om term */
+#               if dimension == 3
+                  Iom.x = allRigidBodies[k].Ip[0] * (*w[k]).x
+	  		+ allRigidBodies[k].Ip[3] * (*w[k]).y 
+			+ allRigidBodies[k].Ip[4] * (*w[k]).z;
+                  Iom.y = allRigidBodies[k].Ip[3] * (*w[k]).x
+	  		+ allRigidBodies[k].Ip[1] * (*w[k]).y 
+			+ allRigidBodies[k].Ip[5] * (*w[k]).z;
+                  Iom.z = allRigidBodies[k].Ip[4] * (*w[k]).x
+	  		+ allRigidBodies[k].Ip[5] * (*w[k]).y 
+			+ allRigidBodies[k].Ip[2] * (*w[k]).z;	 
+
+                  /* om^(I.om) term */
+                  omIom.x = (*w[k]).y * Iom.z - (*w[k]).z * Iom.y;
+		  omIom.y = (*w[k]).z * Iom.x - (*w[k]).x * Iom.z;
+		  omIom.z = (*w[k]).x * Iom.y - (*w[k]).y * Iom.x;
+#               endif
+#             endif	      
 #             if dimension == 3
                 (*qw[k]).x += allRigidBodies[k].DLMFD_couplingfactor * 
 	      		( (allRigidBodies[k].Ip[0]) * (*w[k]).x
@@ -736,7 +759,13 @@ void DLMFD_Uzawa_velocity( const int i )
 			/ dt
 #               	if B_SPLIT_EXPLICIT_ACCELERATION
 			  + allRigidBodies[k].splitwacc.x
-#               	endif 	
+#               	endif 
+#               	if FLUIDSOLID_STRONG_COUPLING
+			  - allRigidBodies[k].hydroTorque.x
+#               	endif
+#                       if ADD_EXPLICIT_OMIOM 
+                          - allRigidBodies[k].DLMFD_couplingfactor * omIom.x
+#               	endif		
                         ;			
                 (*qw[k]).y += allRigidBodies[k].DLMFD_couplingfactor * 
 	      		( (allRigidBodies[k].Ip[3]) * (*w[k]).x
@@ -746,6 +775,12 @@ void DLMFD_Uzawa_velocity( const int i )
 #               	if B_SPLIT_EXPLICIT_ACCELERATION
 			  + allRigidBodies[k].splitwacc.y
 #               	endif
+#               	if FLUIDSOLID_STRONG_COUPLING
+			  - allRigidBodies[k].hydroTorque.y
+#               	endif
+#                       if ADD_EXPLICIT_OMIOM 
+                          - allRigidBodies[k].DLMFD_couplingfactor * omIom.y
+#               	endif 
 			;			
 #             endif
               (*qw[k]).z += allRigidBodies[k].DLMFD_couplingfactor * 
@@ -755,6 +790,12 @@ void DLMFD_Uzawa_velocity( const int i )
 #               if B_SPLIT_EXPLICIT_ACCELERATION
 		  + allRigidBodies[k].splitwacc.z
 #               endif
+#               if FLUIDSOLID_STRONG_COUPLING
+		  - allRigidBodies[k].hydroTorque.z
+#               endif
+#		if ADD_EXPLICIT_OMIOM 
+		  - allRigidBodies[k].DLMFD_couplingfactor * omIom.z
+#		endif 
 		;		   
 
               /* Solution of Ip * DLMFD_couplingfactor * w / dt = qw */

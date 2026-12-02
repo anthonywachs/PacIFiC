@@ -105,7 +105,7 @@ event GranularSolver_init (t < -1.)
   
   // Allocate number of rigid bodies dependent arrays
   allocate_np_dep_arrays( nbRigidBodies, nbParticles, NRBDATA, &allRigidBodies, 
-  	&RBnumToIndex, &DLMFDtoGS_vel, &vpartbuf, &pdata, 
+  	&RBnumToIndex, &DLMFDtoGS, &vpartbuf, &pdata, 
 	!RIGIDBODIES_AS_FIXED_OBSTACLES, &fdata );
 
   // Update all rigid body data 
@@ -142,6 +142,14 @@ event GranularSolver_predictor (t < -1.)
         // Output the call to Grains3D
         printf ("Grains3D runs and sends RB data\n");
 #     endif       
+
+#     if FLUIDSOLID_STRONG_COUPLING
+        // Copy hydro force and torque in a 2D array
+        UpdateDLMFDtoGS_hydroFT( DLMFDtoGS, allRigidBodies, nbParticles );  
+
+        // Update particle hydro force and torque in Grains using the 2D array
+        UpdateHydroFTGrains( DLMFDtoGS, nbParticles );	
+#     endif
       
       // Run the granular simulation
       Simu_Grains( dt );
@@ -180,10 +188,10 @@ event GranularSolver_updateVelocity (t < -1.)
 #   endif    
 
     // Copy velocity in a 2D array
-    UpdateDLMFDtoGS_vel( DLMFDtoGS_vel, allRigidBodies, nbRigidBodies );  
+    UpdateDLMFDtoGS_vel( DLMFDtoGS, allRigidBodies, nbParticles );  
 
     // Update particle velocity in Grains using the 2D array
-    UpdateVelocityGrains( DLMFDtoGS_vel, nbRigidBodies );
+    UpdateVelocityGrains( DLMFDtoGS, nbParticles );
   }
 }
 

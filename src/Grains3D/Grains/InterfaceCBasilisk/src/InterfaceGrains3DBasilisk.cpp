@@ -44,7 +44,7 @@ extern "C" {
     const bool removed = std::filesystem::remove( 
     	std::filesystem::path(simulation_file_exe), ec);
     
-    if ( !b_fluidcorrectedacc )
+    if ( b_fluidcorrectedacc )
       grains->setFluidCorrectedAcceleration( b_fluidcorrectedacc ); 
          
     cout << "Construction of Grains completed" << endl;
@@ -127,9 +127,23 @@ extern "C" {
       for (size_t j=0;j<6;++j)
         vecv[i][j] = arrayv[i][j];
 
-    // We use the interface function of PeliGRIFF
     grains->updateParticlesVelocity( vecv, false );
-  }  
+  }
+  
+  
+  
+    
+  void UpdateHydroFTGrains( double** arrayft, const int m ) 
+  {
+    // Transfer into a vector< vector<double> >
+    vector<double> buf( 6, 0.);
+    vector< vector<double> > vecft( m, buf );
+    for (size_t i=0;i<size_t(m);++i)
+      for (size_t j=0;j<6;++j)
+        vecft[i][j] = arrayft[i][j];
+
+    grains->updateParticlesHydroFT( &vecft );
+  }
 
 
 
